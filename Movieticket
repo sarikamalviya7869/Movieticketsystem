@@ -1,0 +1,159 @@
+import json
+import pathlib as path
+
+class MovieBooking:
+    database = "Movies.json"
+    data = []
+
+    # Load existing data on class creation
+    if path.Path(database).exists():
+        with open(database) as myfile:
+            data = json.load(myfile)
+
+    @classmethod
+    def __update(cls):
+        """Save data to JSON file"""
+        with open(cls.database, "w") as myfile:
+            myfile.write(json.dumps(cls.data, indent=2))
+
+    @classmethod
+    def add_movie(cls):
+        """Add a new movie to the system"""
+        name = input("Enter movie name: ").strip()
+
+        # Check if movie already exists
+        for movie in cls.data:
+            if movie["movie_name"].lower() == name.lower():
+                print(f"❌ '{name}' already exists!")
+                return
+
+        seats = int(input("Enter total available seats: "))
+        movie = {
+            "movie_name": name,
+            "available_seats": seats,
+            "booked_seats": []   # stores {seat_no, customer_name}
+        }
+        cls.data.append(movie)
+        cls.__update()
+        print(f"✅ Movie '{name}' added with {seats} seats!")
+
+    @classmethod
+    def show_movies(cls):
+        """Display all movies"""
+        if not cls.data:
+            print("❌ No movies available!")
+            return
+
+        print("\n" + "="*45)
+        print(f"{'#':<4} {'Movie Name':<20} {'Available':<10} {'Booked'}")
+        print("="*45)
+        for i, movie in enumerate(cls.data, 1):
+            booked = len(movie["booked_seats"])
+            available = movie["available_seats"]
+            print(f"{i:<4} {movie['movie_name']:<20} {available:<10} {booked}")
+        print("="*45)
+
+    @classmethod
+    def book_ticket(cls):
+        """Book a ticket for a movie"""
+        cls.show_movies()
+        if not cls.data:
+            return
+
+        name = input("\nEnter movie name to book: ").strip()
+        movie = cls.__find_movie(name)
+
+        if not movie:
+            print(f"❌ Movie '{name}' not found!")
+            return
+
+        if movie["available_seats"] == 0:
+            print(f"❌ Sorry! No seats available for '{name}'")
+            return
+
+        customer = input("Enter your name: ").strip()
+        seat_no = len(movie["booked_seats"]) + 1
+
+        movie["booked_seats"].append({
+            "seat_no": seat_no,
+            "customer_name": customer
+        })
+        movie["available_seats"] -= 1
+
+        cls.__update()
+        print(f"✅ Ticket booked! {customer} → Seat {seat_no} | Movie: {name}")
+
+    @classmethod
+    def cancel_ticket(cls):
+        """Cancel a booked ticket"""
+        cls.show_movies()
+        if not cls.data:
+            return
+
+        name = input("\nEnter movie name: ").strip()
+        movie = cls.__find_movie(name)
+
+        if not movie:
+            print(f"❌ Movie '{name}' not found!")
+            return
+
+        if not movie["booked_seats"]:
+            print(f"❌ No bookings found for '{name}'")
+            return
+
+        # Show booked seats
+        print(f"\nBooked seats for '{name}':")
+        for seat in movie["booked_seats"]:
+            print(f"  Seat {seat['seat_no']} → {seat['customer_name']}")
+
+        customer = input("\nEnter customer name to cancel: ").strip()
+
+        # Find and remove booking
+        for seat in movie["booked_seats"]:
+            if seat["customer_name"].lower() == customer.lower():
+                movie["booked_seats"].remove(seat)
+                movie["available_seats"] += 1
+                cls.__update()
+                print(f"✅ Ticket cancelled for '{customer}' | Seat {seat['seat_no']}")
+                return
+
+        print(f"❌ No booking found for '{customer}'")
+
+    @classmethod
+    def __find_movie(cls, name):
+        """Helper: Find movie by name"""
+        for movie in cls.data:
+            if movie["movie_name"].lower() == name.lower():
+                return movie
+        return None
+
+
+# ── Main Menu ──────────────────────────────────
+def main():
+    booking = MovieBooking()
+    while True:
+        print("\n🎬 MOVIE BOOKING SYSTEM")
+        print("1. Add Movie")
+        print("2. Show Movies")
+        print("3. Book Ticket")
+        print("4. Cancel Ticket")
+        print("5. Exit")
+
+        choice = input("\nEnter choice (1-5): ").strip()
+
+        if choice == "1":
+            booking.add_movie()
+        elif choice == "2":
+            booking.show_movies()
+        elif choice == "3":
+            booking.book_ticket()
+        elif choice == "4":
+            booking.cancel_ticket()
+        elif choice == "5":
+            print("Thankyou!")
+            break
+        else:
+            print(" Invalid choice!")
+
+if __name__ == "__main__":
+    main()
